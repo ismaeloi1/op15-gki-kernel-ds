@@ -59,16 +59,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           
+          # A fork inherits the tag but not the release, so test each on its own.
           if ! git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
-            echo "Tag not found. Creating backdated tag and release..."
-            
+            echo "Tag not found. Creating backdated tag..."
             GIT_COMMITTER_DATE="2015-01-01T12:00:00" git tag -a "$TAG_NAME" -m "Internal Toolchains Cache"
             git push origin "$TAG_NAME"
-            
+          fi
+
+          if gh release view "$TAG_NAME" --repo "$TARGET_REPO" >/dev/null 2>&1; then
+            echo "Release '$TAG_NAME' already exists. Skipping creation."
+          else
             echo "Release not found. Creating..."
             gh release create "$TAG_NAME" --title "Toolchains Mirror Cache" --notes "Dedicated Toolchains for OnePlus 15 (ColorOS 17) Kernel Builds" --repo "$TARGET_REPO" --prerelease
-          else
-            echo "Release 'toolchain-cache' already exists. Skipping creation."
           fi
 
   generate-mirror-matrix:
